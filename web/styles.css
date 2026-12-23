@@ -350,6 +350,9 @@ button.r-gtitle { cursor: pointer; }
 .r-pct { font-size: 17px; font-weight: 700; color: var(--tint); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .r-pct.cash { font-size: 15px; font-weight: 500; color: var(--text-2); }
 .r-pct.none { font-size: 13px; font-weight: 500; color: var(--muted); }
+/* 不能退現金：紅色叉叉 */
+.r-no { display: inline-flex; vertical-align: middle; color: #C62828; }
+.r-no svg { stroke-width: 3; }
 .r-icon { position: relative; flex: none; width: 40px; height: 40px; overflow: hidden; border-radius: 10px; background: var(--accent-bg); color: var(--accent); font-size: 16px; font-weight: 700;
   display: flex; align-items: center; justify-content: center; }
 .r-icon.small { font-size: 12px; }

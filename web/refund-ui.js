@@ -55,6 +55,7 @@ function iconHtml(s) {
 }
 
 const ICON = {
+  no: 'M6 6l12 12M18 6L6 18',
   up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6', grip: 'M5 8h14M5 12h14M5 16h14', back: 'M15 5l-7 7 7 7', check: 'M5 12.5l4.5 4.5L19 7.5',
   steps: 'M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8',
   airports: 'M21 15v-2l-8-5V4a1.5 1.5 0 0 0-3 0v4l-8 5v2l8-2.5V17l-2 1.5V20l3.5-1 3.5 1v-1.5L13 17v-4.5z',
@@ -67,12 +68,14 @@ const svg = (name, size = 22) => `<svg width="${size}" height="${size}" viewBox=
 
 const RATE_NOTE = `比例由各店手續費換算。現金以機場 Cash Japan 再扣 10% 估算（每筆最低 ¥100、最高 ¥500），金額小會更低。多數費率為網友整理，確認日 ${CHECKED_AT.replace(/-/g, '/')}，以店員說明和收據為準。`;
 
+const NO_CASH = `<span class="r-no" role="img" aria-label="不能退現金">${svg('no', 20)}</span>`;
+
 function rowHtml(p, s, sub = s.tag) {
   const r = rateText(p, s);
   const ctl = st.editing && st.view === 'home'
     ? `<button type="button" class="r-top" data-r-top="${s.id}" aria-label="${esc(s.name)} 移到這組最上面">置頂</button>
        <button type="button" class="r-grip" data-r-drag="${s.id}" aria-label="拖曳調整 ${esc(s.name)} 的順序，也可以按上下鍵">${svg('grip')}</button>`
-    : `<span class="r-pct${r.hasCard ? '' : ' none'}">${esc(r.card)}</span><span class="r-pct cash${r.hasCash ? '' : ' none'}">${esc(r.cash)}</span>`;
+    : `<span class="r-pct${r.hasCard ? '' : ' none'}">${esc(r.card)}</span><span class="r-pct cash${r.hasCash ? '' : ' none'}">${r.cash === '不支援' ? NO_CASH : esc(r.cash)}</span>`;
   return `<div class="r-row" data-store="${s.id}">${iconHtml(s)}<span class="r-name"><b>${esc(s.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${ctl}</div>`;
 }
 
@@ -113,7 +116,7 @@ function homeHtml() {
     </header>
     <div class="stack">
       ${needsRecheck() ? '<div class="notice">退稅資料超過 90 天沒有重新確認，手續費可能已經變動。</div>' : ''}
-      <p class="r-note strong">% 是稅金拿回的比例，以 10% 稅率商品計算。90% 就是稅金 ¥1,000 拿回 ¥900。</p>
+      <p class="r-note strong">% 是稅金拿回的比例，以 10% 稅率商品計算。90% 就是稅金 ¥1,000 拿回 ¥900。現金欄的紅色叉叉代表不能退現金。</p>
       <div class="r-list" id="rList">${listHtml()}</div>
       <p class="r-note">${RATE_NOTE}</p>
     </div>`;
