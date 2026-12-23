@@ -23,8 +23,10 @@ test('列表文字：不支援、固定扣款、未確認', () => {
   assert.equal(rateText(plat('p'), store('montbell')).cash, '不支援');
   assert.equal(rateText(plat('p'), store('montbell')).card, '約 70%');
   assert.deepEqual([rateText(plat('g'), store('edion')).card, rateText(plat('g'), store('edion')).cash], ['扣 ¥210', '—']);
-  assert.deepEqual([rateText(plat(UNSURE), store('muji')).card, rateText(plat(UNSURE), store('muji')).cash], ['未確認', '未確認']);
-  assert.equal(rateText(plat('r'), store('gw')).cash, '未確認');
+  assert.deepEqual([rateText(plat(UNSURE), store('nitori')).card, rateText(plat(UNSURE), store('nitori')).cash], ['未確認', '未確認']);
+  assert.deepEqual([rateText(plat('r'), store('gw')).card, rateText(plat('r'), store('gw')).cash], ['未確認', '不支援']);
+  assert.deepEqual([rateText(plat('j'), store('muji')).card, rateText(plat('j'), store('muji')).cash], ['87%', '78%']);
+  assert.deepEqual([rateText(plat('j'), store('yamada')).card, rateText(plat('j'), store('yamada')).cash], ['100%', '90%']);
 });
 
 test('試算：7% 優惠券、1.55% 手續費', () => {
@@ -43,7 +45,7 @@ test('試算：現金手續費有上下限，未達門檻不退', () => {
 
 test('預設順序：比價品牌 → 優惠券最愛 → 其他', () => {
   const o = defaultStoreOrder(plat('j'), ['bic-camera', 'takeya']);
-  assert.deepEqual(o.slice(0, 5), ['uniqlo', 'gu', 'bic', 'takeya', 'donki']);
+  assert.deepEqual(o.slice(0, 5), ['uniqlo', 'gu', 'muji', 'bic', 'takeya']);
 });
 
 test('順序：存過的優先，新店補在後面，移除的忽略', () => {

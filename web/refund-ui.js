@@ -121,7 +121,7 @@ function platHtml() {
     <section class="r-group r-tint-${p.id}"><div class="r-ghead"><div class="r-gtitle"><small>稅金拿回比例</small></div><span class="r-col">信用卡</span><span class="r-col">現金</span></div>
       ${g.stores.map((s) => rowHtml(p, s, /^\d/.test(s.note || '') ? `手續費 ${s.note}` : s.note)).join('')}</section>
     <p class="r-note">${RATE_NOTE}</p>
-    <p class="r-note">資料來源：${srcLinks([p.src, ...p.stores.map((s) => s.src), 'beurlife', 'wells', 'couponjp', 'alina', 'gaj'].filter(Boolean))}</p>`;
+    <p class="r-note">資料來源：${srcLinks([p.src, ...p.stores.map((s) => s.src), 'linshibi', 'jpntaxfree', 'beurlife', 'wells', 'couponjp', 'alina', 'gaj'].filter(Boolean))}</p>`;
 }
 
 function stepsHtml() {
