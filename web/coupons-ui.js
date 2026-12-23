@@ -41,6 +41,14 @@ function items() {
   return groupsCache.groups;
 }
 const byId = (id) => items().find((x) => x.id === id);
+// 給退稅分頁用：最愛的店（照順序）、某家店的品牌圖（優先用去趣的方形圖）
+export const couponFavs = () => favIds();
+export function couponLogo(group) {
+  const g = byId(group);
+  if (!g) return null;
+  const sq = g.items.find((x) => x.source === 'chictrip' && known(x.logo));
+  return (sq && sq.logo) || g.logo;
+}
 const couponById = (id) => ((st.data && st.data.items) || []).find((x) => x.id === id);
 
 // ---------- 資料 ----------
