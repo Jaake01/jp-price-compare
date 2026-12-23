@@ -2,6 +2,7 @@ import { buildIndex, search, defaultVariant, hasPriceSpread, nowPrice, priceSumm
 import { calc, fmtTwd, parseJpy } from './calc.js';
 import { scanSupported, startScan } from './scanner.js';
 import { initCoupons, renderCouponsTab, couponsBack, handleCouponClick, handleCouponSubmit } from './coupons-ui.js';
+import { initRefund, renderRefundTab, refundBack, handleRefundClick, handleRefundInput, handleRefundKey, handleRefundDragStart } from './refund-ui.js';
 
 const BRANDS = ['UQ', 'GU', 'MUJI', 'NITORI', 'GW', 'NIKO', 'MB'];
 const LABEL = { UQ: 'UNIQLO', GU: 'GU', MUJI: 'MUJI', NITORI: '宜得利', GW: 'GLOBAL WORK', NIKO: 'niko and ...', MB: 'mont-bell' };
@@ -15,7 +16,7 @@ const STALE_MS = 3 * 24 * 60 * 60 * 1000; // 超過 3 天未更新 → 資料可
 const PAGE = 40;
 
 const state = {
-  tab: 'compare',      // compare（比價）／coupons（優惠券）
+  tab: 'compare',      // compare（比價）／coupons（優惠券）／refund（退稅）
   data: {},            // UQ / GU / MUJI / FX
   index: buildIndex({}),
   loaded: false,
@@ -122,11 +123,13 @@ function render() {
   stopMoreObserver();
   const inDetail = !!state.detail;
   const inCoupons = state.tab === 'coupons';
-  $('#searchBar').hidden = inDetail || inCoupons;
+  const inRefund = state.tab === 'refund';
+  $('#searchBar').hidden = inDetail || inCoupons || inRefund;
   $('#clear').hidden = !state.query;
   for (const b of document.querySelectorAll('#chips .chip')) b.setAttribute('aria-pressed', String(b.dataset.brand === state.brand));
   for (const b of document.querySelectorAll('.tab')) b.setAttribute('aria-pressed', String(b.dataset.tab === state.tab));
   if (inCoupons) return renderCouponsTab(content);
+  if (inRefund) return renderRefundTab(content);
   if (inDetail) return renderDetail();
   const q = state.query.trim();
   if (!normalize(q)) {
@@ -538,6 +541,7 @@ $('#tabbar').addEventListener('click', (e) => {
 
 content.addEventListener('click', (e) => {
   if (state.tab === 'coupons' && handleCouponClick(e)) return;
+  if (state.tab === 'refund') { handleRefundClick(e); return; }
   const item = e.target.closest('.item');
   if (item) {
     const hit = lastResults[Number(item.dataset.idx)];
@@ -597,6 +601,7 @@ function updateFilters(patch) {
 }
 
 content.addEventListener('input', (e) => {
+  if (handleRefundInput(e)) return;
   if (e.target.id === 'jpy') {
     state.jpyStr = e.target.value;
     renderCalc();
@@ -606,9 +611,14 @@ content.addEventListener('input', (e) => {
   }
 });
 
+content.addEventListener('compositionend', handleRefundInput);
+content.addEventListener('keydown', handleRefundKey);
+content.addEventListener('pointerdown', handleRefundDragStart);
+
 content.addEventListener('submit', (e) => { handleCouponSubmit(e); });
 
 window.addEventListener('popstate', () => {
+  if (state.tab === 'refund' && refundBack()) return;
   if (couponsBack()) return;
   if (scanning) return stopScan();
   if (state.detail) return closeDetail();
@@ -664,12 +674,13 @@ $('#scanCancel').addEventListener('click', () => {
 
 // ---------- 啟動 ----------
 
-// 優惠券清單更新時：在優惠券分頁才重畫
+// 優惠券清單更新時：在優惠券分頁，或退稅分頁（借用品牌圖）才重畫
 function onCouponsChange() {
-  if (state.tab === 'coupons') render();
+  if (state.tab === 'coupons' || state.tab === 'refund') render();
 }
 
 (async function start() {
+  initRefund({ onChange: render, fx: () => state.data.FX });
   render();
   initCoupons(onCouponsChange);
   await readCache();
