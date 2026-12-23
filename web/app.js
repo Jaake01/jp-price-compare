@@ -501,7 +501,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.matches('input') && !e.isComposing) e.target.blur();
 });
 document.addEventListener('pointerdown', (e) => {
-  const box = e.target.closest('.search-box, .jpy-box');
+  const box = e.target.closest('.search-box, .jpy-box, .r-memo.edit');
   if (box) {
     // 點到框內的 ¥ 或空白處：把焦點放到輸入框，不收起
     if (!e.target.closest('input, button')) { e.preventDefault(); box.querySelector('input').focus(); }

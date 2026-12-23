@@ -338,6 +338,10 @@ button.r-gtitle { cursor: pointer; }
 .r-gname { font-size: 18px; line-height: 1.35; font-weight: 700; }
 .r-gtitle small, .r-col { font-size: 13px; line-height: 1.4; color: var(--text-2); }
 .r-col, .r-pct { flex: none; width: 60px; text-align: right; }
+.r-memo { margin: 0; padding: 0 16px 10px; background: var(--soft); color: var(--tint); font-size: 14px; line-height: 1.5; font-weight: 500; overflow-wrap: anywhere; }
+.r-memo.edit { display: flex; align-items: center; gap: 10px; }
+.r-memo.edit span { flex: none; }
+.r-memo input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--input-border); border-radius: 10px; background: var(--card); color: var(--text); font-size: 16px; }
 .r-row { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 16px; border-top: 1px solid var(--divider); background: var(--card); }
 .r-row.dragging { background: var(--soft); }
 .r-name { flex: 1; min-width: 0; padding: 6px 0 6px 2px; display: flex; flex-direction: column; line-height: 1.35; }

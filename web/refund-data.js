@@ -90,6 +90,23 @@ export const PLATFORMS = [
 // 這個 App 比價的品牌：預設排在各組最前面
 const COMPARE_BRANDS = ['uniqlo', 'gu', 'muji', 'nitori', 'gw', 'niko', 'montbell'];
 
+// 首頁各退稅公司的備註預設值（使用者可在 App 裡改）
+export const DEFAULT_NOTES = {
+  j: '機場退現金，不用註冊',
+  g: '機場退現金，不用註冊',
+  p: '要註冊，退信用卡',
+  s: '退現金須先在平台登記',
+  r: '不能退現金，要線上申請',
+  o: '不能退現金，要線上申請',
+};
+export const NOTE_MAX = 60;
+
+// saved：{ 平台 id: 文字 }；清空也算使用者的選擇，不會跳回預設
+export function noteFor(id, saved) {
+  const own = saved && saved[id];
+  return typeof own === 'string' ? own.trim() : DEFAULT_NOTES[id] || '';
+}
+
 // ---------- 能拿回幾 % ----------
 
 export const CASH_RATE = 0.1; // 機場 Cash Japan：再扣退款的 10%，每筆最低 ¥100、最高 ¥500

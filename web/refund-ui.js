@@ -1,10 +1,11 @@
 // 退稅分頁：各退稅公司底下的店家能拿回幾 %（可調順序）、步驟、機場、試算、常見問題。
 // 資料都在 refund-data.js，離線可用；品牌圖借用優惠券清單的圖片網址，沒有就用文字圖示。
-import { PLATFORMS, SOURCES, CHECKED_AT, UNSURE, PHASES, AIRPORTS, FAQS, rateText, refundCalc, arrange, moveTo, needsRecheck } from './refund-data.js';
+import { PLATFORMS, SOURCES, CHECKED_AT, UNSURE, PHASES, AIRPORTS, FAQS, rateText, refundCalc, arrange, moveTo, needsRecheck, noteFor, NOTE_MAX } from './refund-data.js';
 import { parseJpy, fmtTwd } from './calc.js';
 import { couponLogo, couponFavs } from './coupons-ui.js';
 
 const LS_ORDER = 'refund.order';  // { groups, stores }：只存在這支手機
+const LS_NOTES = 'refund.notes';  // 各退稅公司的備註
 const LS_STEPS = 'refund.steps';  // 打勾的步驟
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const yen = (n) => '¥' + n.toLocaleString('en-US');
@@ -22,6 +23,7 @@ const st = {
   q: '',
   editing: false,
   order: lsGet(LS_ORDER, null),
+  notes: lsGet(LS_NOTES, {}),
   done: lsGet(LS_STEPS, {}),
   phase: 0,
   airport: 0,
@@ -74,6 +76,14 @@ function rowHtml(p, s, sub = s.tag) {
   return `<div class="r-row" data-store="${s.id}">${iconHtml(s)}<span class="r-name"><b>${esc(s.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${ctl}</div>`;
 }
 
+function noteHtml(p) {
+  const note = noteFor(p.id, st.notes);
+  if (st.editing) {
+    return `<label class="r-memo edit"><span>備註</span><input type="text" id="rNote-${p.id}" data-r-note="${p.id}" maxlength="${NOTE_MAX}" autocomplete="off" enterkeyhint="done" placeholder="寫給自己的提醒" aria-label="${esc(p.name)} 的備註" value="${esc(note)}"></label>`;
+  }
+  return note ? `<p class="r-memo">${esc(note)}</p>` : '';
+}
+
 function groupHtml({ platform: p, stores }, i, all) {
   const title = `<span class="r-gname">${esc(p.name)}</span><small>${p.facts ? '看領款方式 ›' : esc(p.sub)}</small>`;
   const head = p.facts && !st.editing ? `<button type="button" class="r-gtitle" data-r-plat="${p.id}">${title}</button>`
@@ -82,13 +92,13 @@ function groupHtml({ platform: p, stores }, i, all) {
     ? `<button type="button" class="r-arrow" data-r-group="${p.id}" data-dir="-1" aria-label="${esc(p.name)} 整組上移"${i === 0 ? ' disabled' : ''}>${svg('up', 18)}</button>
        <button type="button" class="r-arrow" data-r-group="${p.id}" data-dir="1" aria-label="${esc(p.name)} 整組下移"${i === all.length - 1 ? ' disabled' : ''}>${svg('down', 18)}</button>`
     : '<span class="r-col">信用卡</span><span class="r-col">現金</span>';
-  return `<section class="r-group r-tint-${p.id}" data-group="${p.id}"><div class="r-ghead">${head}${ctl}</div>${stores.map((s) => rowHtml(p, s)).join('')}</section>`;
+  return `<section class="r-group r-tint-${p.id}" data-group="${p.id}"><div class="r-ghead">${head}${ctl}</div>${noteHtml(p)}${stores.map((s) => rowHtml(p, s)).join('')}</section>`;
 }
 
 function listHtml() {
   const g = groups(st.q);
-  const bar = st.q ? '' : `<div class="r-bar"><button type="button" class="r-link" data-r-edit>${st.editing ? '完成' : '調整順序'}</button>
-    ${st.editing ? '<button type="button" class="r-link muted" data-r-reset>恢復預設</button>' : ''}</div>`;
+  const bar = st.q ? '' : `<div class="r-bar"><button type="button" class="r-link" data-r-edit>${st.editing ? '完成' : '調整順序與備註'}</button>
+    ${st.editing ? '<button type="button" class="r-link muted" data-r-reset>恢復預設順序</button>' : ''}</div>`;
   return bar + (g.length ? g.map(groupHtml).join('') : '<p class="r-note">還沒有這家店的資料，結帳時請問店員。</p>');
 }
 
@@ -191,7 +201,7 @@ export function renderRefundTab(container) {
   if (drag) return; // 拖曳中不重畫，放開後才存
   // 打字中被背景更新重畫時，把游標放回去
   const act = document.activeElement;
-  const keep = act && (act.id === 'rQ' || act.id === 'rYen') ? { id: act.id, at: act.selectionStart } : null;
+  const keep = act && (act.id === 'rQ' || act.id === 'rYen' || act.id.startsWith('rNote-')) ? { id: act.id, at: act.selectionStart } : null;
   if (st.view === 'home') container.innerHTML = homeHtml();
   else {
     const [title, body] = SUB[st.view];
@@ -277,6 +287,9 @@ export function handleRefundInput(e) {
   } else if (e.target.id === 'rYen') {
     st.calc.yen = e.target.value;
     document.getElementById('rCalcOut').innerHTML = calcOutHtml();
+  } else if (e.target.dataset.rNote) {
+    st.notes = { ...st.notes, [e.target.dataset.rNote]: e.target.value };
+    lsSet(LS_NOTES, st.notes);
   } else return false;
   return true;
 }

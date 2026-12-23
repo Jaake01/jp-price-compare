@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PLATFORMS, UNSURE, CHECKED_AT, backPct, rateText, refundCalc, mergeOrder, defaultStoreOrder, arrange, moveTo, needsRecheck } from '../refund-data.js';
+import { PLATFORMS, UNSURE, CHECKED_AT, backPct, rateText, refundCalc, mergeOrder, defaultStoreOrder, arrange, moveTo, needsRecheck, noteFor } from '../refund-data.js';
 
 const plat = (id) => PLATFORMS.find((p) => p.id === id);
 const store = (id) => PLATFORMS.flatMap((p) => p.stores).find((s) => s.id === id);
@@ -69,4 +69,11 @@ test('超過 90 天提醒重新確認', () => {
   const at = Date.parse(CHECKED_AT);
   assert.equal(needsRecheck(new Date(at + 89 * 864e5)), false);
   assert.equal(needsRecheck(new Date(at + 91 * 864e5)), true);
+});
+
+test('備註：沒改過用預設，改過或清空照使用者的', () => {
+  assert.equal(noteFor('s', {}), '退現金須先在平台登記');
+  assert.equal(noteFor('s', { s: ' 自己寫的 ' }), '自己寫的');
+  assert.equal(noteFor('s', { s: '' }), '');
+  assert.equal(noteFor(UNSURE, null), '');
 });
