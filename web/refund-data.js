@@ -13,6 +13,9 @@ export const SOURCES = {
   daimaru: { label: '大丸東京店公告', url: 'https://www.daimaru.co.jp/tokyo/service/gaikoku.html' },
   akachan: { label: '阿卡將公告', url: 'https://www.akachan.jp/topics/tax_free_guide/Japanese/' },
   pievat: { label: 'PIE VAT 官網', url: 'https://help.pievat.com/en/articles/17765315' },
+  linshibi: { label: '林氏璧：各店手續費', url: 'https://linshibi.com/?p=53059' },
+  jpntaxfree: { label: 'JPNTaxFree：店別整理', url: 'https://jpntaxfree.com/ja/shops/' },
+  uniqlo: { label: 'JP Tax Refund：引用 UNIQLO 官方頁', url: 'https://jptaxrefund.com/blog/uniqlo-tax-free' },
   beurlife: { label: '樂活的大方：手續費整理', url: 'https://www.beurlife.com/2026/11/japan_tax_refund_fee.html' },
   wells: { label: "Well's：新制懶人包", url: 'https://wellstsai.com/single-page-conclusion/japan-tax-refund-2026.html' },
   couponjp: { label: 'CouponJP：各店手續費', url: 'https://couponjp.com/ja/guide/japan-tax-refund-fees/' },
@@ -28,18 +31,20 @@ export const PLATFORMS = [
   { id: 'j', name: 'J-TaxRefund', cash: true,
     facts: [['領款', '信用卡、機場現金、支付寶、微信支付'], ['登記', '掃收據 QR code，購買後約 180 天內'], ['入帳', '數週到約 2 個月'], ['現金機', 'Cash Japan、Self Tax Refund']],
     stores: [
-      { id: 'uniqlo', name: 'UNIQLO', fee: 1, approx: true, tag: '待確認', note: '約 1%，說法不一' },
-      { id: 'gu', name: 'GU', fee: 1, note: '1%' },
+      { id: 'uniqlo', name: 'UNIQLO', fee: 1, approx: true, note: '約 1%（退款的約 10%）', src: 'uniqlo' },
+      { id: 'gu', name: 'GU', fee: 1, approx: true, note: '約 1%（退款的約 10%）' },
+      { id: 'muji', name: 'MUJI', fee: 1.3, note: '1.3%' },
       { id: 'donki', name: '唐吉訶德', fee: 0, note: '免手續費（官方公告）', src: 'ppih', coupon: 'don-quijote' },
       { id: 'matsukiyo', name: '松本清', fee: 0.33, note: '0.33%', coupon: 'matsukiyo' },
       { id: 'bic', name: 'Bic Camera', fee: 0, note: '免手續費', coupon: 'bic-camera' },
       { id: 'tsuruha', name: '鶴羽藥妝', fee: 0, note: '免手續費', coupon: 'tsuruha-drug' },
-      { id: 'sundrug', name: 'SUNDRUG', fee: 0, tag: '待確認', note: '免手續費，待確認', coupon: 'sundrug' },
+      { id: 'sundrug', name: 'SUNDRUG', fee: 0, tag: '依分店', note: '免手續費。有分店用 Global Blue，約 1.56%', coupon: 'sundrug' },
       { id: 'daikoku', name: '大國藥妝', fee: 0, tag: '待確認', note: '免手續費，待確認', coupon: 'ct-daikoku20250102' },
+      { id: 'yamada', name: '山田電機', fee: 0, tag: '選 J-TaxRefund', note: '免手續費。結帳時也可選 Ocean，但不能領現金', coupon: 'yamada-denki' },
       { id: 'cocokara', name: 'Cocokara Fine', fee: 0.33, note: '0.33%', coupon: 'cocokara-fine' },
       { id: 'takeya', name: '多慶屋', fee: 0, note: '免手續費', coupon: 'takeya' },
       { id: 'tobu', name: '東武百貨', fee: 1, note: '1%', coupon: 'tobu' },
-      { id: 'surugaya', name: '駿河屋', fee: 4, note: '4%' },
+      { id: 'surugaya', name: '駿河屋', fee: 4, tag: '依分店', note: '4%。有分店用 JPrefund，1.5%' },
     ] },
   { id: 'g', name: 'Global Blue', cash: true,
     facts: [['領款', '信用卡、機場現金、支付寶'], ['登記', '掃單據 QR code，線上填寫'], ['入帳', '信用卡約 3–5 天'], ['現金機', 'Cash Japan。友都八喜 11 家店可先領，需信用卡擔保']],
@@ -47,8 +52,8 @@ export const PLATFORMS = [
       { id: 'yodobashi', name: '友都八喜', fee: 2.3, note: '2.3%' },
       { id: 'daimaru', name: '大丸松坂屋', fee: 2.3, note: '最高 2.3%（官方公告）', src: 'daimaru', coupon: 'daimaru-matsuzakaya' },
       { id: 'takashimaya', name: '高島屋', fee: 2.3, note: '稅金的 23%' },
-      { id: 'isetan', name: '伊勢丹三越', fee: 1.55, note: '1.55%' },
-      { id: 'hankyu', name: '阪急百貨', fee: 2.3, note: '2.3%' },
+      { id: 'isetan', name: '伊勢丹三越', fee: 2.3, note: '約 2.3%' },
+      { id: 'hankyu', name: '阪急百貨', fee: 2.3, note: '2.3%，未稅滿 100 萬日圓會降低' },
       { id: 'edion', name: 'EDION', fixed: 210, note: '每筆固定扣 ¥210', coupon: 'ct-edion20261101' },
     ] },
   { id: 'p', name: 'PIE VAT', cash: false, src: 'pievat',
@@ -62,23 +67,24 @@ export const PLATFORMS = [
   { id: 's', name: 'JPrefund', cash: true,
     facts: [['領款', '信用卡、機場現金、銀行轉帳、Alipay+'], ['登記', '掃店內 QR code，購買後 200 天內'], ['入帳', '信用卡可能超過 1 個月'], ['現金機', 'Cash Japan、Self Tax Refund']],
     stores: [
-      { id: '3coins', name: '3COINS', fixed: 320, note: '每筆固定扣約 ¥320' },
-      { id: 'shimamura', name: '思夢樂', fee: 2.5, note: '2.5%' },
+      { id: '3coins', name: '3COINS', fee: 0.5, approx: true, tag: '待確認', note: '約 0.5%，也有人說每筆扣 ¥320' },
+      { id: 'shimamura', name: '思夢樂', fee: 2.5, tag: '依分店', note: '1–2.5%，以 2.5% 計' },
       { id: 'akachan', name: '阿卡將本舖', fee: 1.21, note: '含稅價的 1.1%（官方公告）', src: 'akachan' },
       { id: 'gfo', name: 'GRAND FRONT 大阪', fee: 1.5, note: '1.5%' },
       { id: 'murasaki', name: 'MURASAKI SPORTS', fee: 3, approx: true, note: '2–3%，以 3% 計' },
       { id: 'fancl', name: 'FANCL', fee: 3.5, note: '3.5%' },
+      { id: 'welcia', name: 'Welcia', fee: 1.18, tag: '待確認', note: '1.18%，只有一張收據佐證', coupon: 'welcia' },
     ] },
-  { id: 'r', name: 'JapanRefund', cash: false, sub: '手續費還沒查到', facts: null,
-    stores: [{ id: 'gw', name: 'GLOBAL WORK' }, { id: 'niko', name: 'niko and ...' }] },
+  { id: 'r', name: 'JapanRefund', cash: false,
+    facts: [['領款', '信用卡、電子支付'], ['登記', '退稅網頁 refund.jptaxfree.net'], ['入帳', '未確認'], ['現金機', '不支援']],
+    stores: [{ id: 'gw', name: 'GLOBAL WORK', note: '手續費還沒查到' }, { id: 'niko', name: 'niko and ...', note: '手續費還沒查到' }] },
   { id: 'o', name: 'Ocean Tax Refund', cash: false,
     facts: [['領款', '退到線上錢包後自行提領，每次至少扣 ¥180'], ['登記', '網頁、LINE 或微信小程式'], ['入帳', '未確認'], ['現金機', '不支援']],
     stores: [
-      { id: 'yamada', name: '山田電機', note: '免費或 1.55%，說法不一', coupon: 'yamada-denki' },
       { id: 'animate', name: 'Animate', fee: 2.1, note: '2.1%' },
     ] },
   { id: UNSURE, name: '退稅公司未確認', cash: null, sub: '結帳時問店員', facts: null,
-    stores: [{ id: 'muji', name: 'MUJI' }, { id: 'nitori', name: '宜得利' }, { id: 'welcia', name: 'Welcia', coupon: 'welcia' }] },
+    stores: [{ id: 'nitori', name: '宜得利' }] },
 ];
 
 // 這個 App 比價的品牌：預設排在各組最前面
@@ -181,8 +187,8 @@ export const PHASES = [
     ['核對實拿金額', '退稅公司可能先扣手續費，用「試算」比對。']] },
 ];
 
-const CJ = 'Cash Japan：支援 J-TaxRefund、Global Blue、JPrefund。';
-const SR = 'Self Tax Refund：支援 J-TaxRefund、JPrefund，官網沒有列出 Global Blue。';
+const CJ = 'Cash Japan：支援 J-TaxRefund、Global Blue、JPrefund。扣退款的 10%，最低 ¥100、最高 ¥500。';
+const SR = 'Self Tax Refund：支援 J-TaxRefund、JPrefund，官網沒有列出 Global Blue。約扣未稅金額的 1.1%，不滿 ¥100 的尾數不給。';
 // kiosk（海關機台）整理自旅客實測；cash（領現金）來自兩家機台的官網
 export const AIRPORTS = [
   { name: '成田', kiosk: [['T1', '4F'], ['T2', '3F，A 櫃檯附近'], ['T3', '2F']], cash: [['T1', 'Cash Japan：3F，06:00–23:00\nSelf Tax Refund：4F，06:00–24:00'], ['T2', 'Cash Japan：3F，06:00–23:00\nSelf Tax Refund：3F，06:00–24:00'], ['T3', 'Cash Japan：3F，06:00–22:00']], notes: [CJ, SR] },
