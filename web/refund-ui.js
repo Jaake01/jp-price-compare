@@ -55,7 +55,7 @@ function iconHtml(s) {
 }
 
 const ICON = {
-  no: 'M6 6l12 12M18 6L6 18',
+  no: 'M6 6l12 12M18 6L6 18', next: 'M9 5l7 7-7 7',
   up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6', grip: 'M5 8h14M5 12h14M5 16h14', back: 'M15 5l-7 7 7 7', check: 'M5 12.5l4.5 4.5L19 7.5',
   steps: 'M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8',
   airports: 'M21 15v-2l-8-5V4a1.5 1.5 0 0 0-3 0v4l-8 5v2l8-2.5V17l-2 1.5V20l3.5-1 3.5 1v-1.5L13 17v-4.5z',
@@ -79,23 +79,19 @@ function rowHtml(p, s, sub = s.tag) {
   return `<div class="r-row" data-store="${s.id}">${iconHtml(s)}<span class="r-name"><b>${esc(s.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${ctl}</div>`;
 }
 
-function noteHtml(p) {
-  const note = noteFor(p.id, st.notes);
-  if (st.editing) {
-    return `<label class="r-memo edit"><span>備註</span><input type="text" id="rNote-${p.id}" data-r-note="${p.id}" maxlength="${NOTE_MAX}" autocomplete="off" enterkeyhint="done" placeholder="寫給自己的提醒" aria-label="${esc(p.name)} 的備註" value="${esc(note)}"></label>`;
-  }
-  return note ? `<p class="r-memo">${esc(note)}</p>` : '';
-}
+const COLS = '<span class="r-col">信用卡</span><span class="r-col">現金</span>';
 
+// 標題固定兩行：公司名＋領款方式；備註＋欄名
 function groupHtml({ platform: p, stores }, i, all) {
-  const title = `<span class="r-gname">${esc(p.name)}</span><small>${p.facts ? '看領款方式 ›' : esc(p.sub)}</small>`;
-  const head = p.facts && !st.editing ? `<button type="button" class="r-gtitle" data-r-plat="${p.id}">${title}</button>`
-    : `<div class="r-gtitle"><span class="r-gname">${esc(p.name)}</span>${st.editing ? '' : `<small>${esc(p.sub || '')}</small>`}</div>`;
-  const ctl = st.editing
-    ? `<button type="button" class="r-arrow" data-r-group="${p.id}" data-dir="-1" aria-label="${esc(p.name)} 整組上移"${i === 0 ? ' disabled' : ''}>${svg('up', 18)}</button>
-       <button type="button" class="r-arrow" data-r-group="${p.id}" data-dir="1" aria-label="${esc(p.name)} 整組下移"${i === all.length - 1 ? ' disabled' : ''}>${svg('down', 18)}</button>`
-    : '<span class="r-col">信用卡</span><span class="r-col">現金</span>';
-  return `<section class="r-group r-tint-${p.id}" data-group="${p.id}"><div class="r-ghead">${head}${ctl}</div>${noteHtml(p)}${stores.map((s) => rowHtml(p, s)).join('')}</section>`;
+  const name = `<span class="r-gname">${esc(p.name)}</span>`;
+  const note = noteFor(p.id, st.notes);
+  const arrow = (dir, icon, label, off) => `<button type="button" class="r-arrow" data-r-group="${p.id}" data-dir="${dir}" aria-label="${esc(p.name)} 整組${label}"${off ? ' disabled' : ''}>${svg(icon, 18)}</button>`;
+  const head = st.editing
+    ? `<div class="r-gtitle">${name}${arrow(-1, 'up', '上移', i === 0)}${arrow(1, 'down', '下移', i === all.length - 1)}</div>
+       <label class="r-memo-edit"><span>備註</span><input type="text" id="rNote-${p.id}" data-r-note="${p.id}" maxlength="${NOTE_MAX}" autocomplete="off" enterkeyhint="done" placeholder="寫給自己的提醒" aria-label="${esc(p.name)} 的備註" value="${esc(note)}"></label>`
+    : `${p.facts ? `<button type="button" class="r-gtitle" data-r-plat="${p.id}">${name}<span class="r-more">領款方式${svg('next', 14)}</span></button>` : `<div class="r-gtitle">${name}</div>`}
+       <div class="r-gsub"><span class="r-memo">${esc(note || p.sub || '')}</span>${COLS}</div>`;
+  return `<section class="r-group r-tint-${p.id}" data-group="${p.id}"><div class="r-ghead">${head}</div>${stores.map((s) => rowHtml(p, s)).join('')}</section>`;
 }
 
 function listHtml() {
@@ -116,7 +112,7 @@ function homeHtml() {
     </header>
     <div class="stack">
       ${needsRecheck() ? '<div class="notice">退稅資料超過 90 天沒有重新確認，手續費可能已經變動。</div>' : ''}
-      <p class="r-note strong">% 是稅金拿回的比例，以 10% 稅率商品計算。90% 就是稅金 ¥1,000 拿回 ¥900。現金欄的紅色叉叉代表不能退現金。</p>
+      <p class="r-note strong">% 是稅金拿回的比例，以 10% 稅率商品計算。90% 就是稅金 ¥1,000 拿回 ¥900。紅色叉叉是不能退現金。</p>
       <div class="r-list" id="rList">${listHtml()}</div>
       <p class="r-note">${RATE_NOTE}</p>
     </div>`;
@@ -131,7 +127,7 @@ function platHtml() {
   const g = groups().find((x) => x.platform.id === st.plat);
   const p = g.platform;
   return `<dl class="card r-kvs">${kv(p.facts)}</dl>
-    <section class="r-group r-tint-${p.id}"><div class="r-ghead"><div class="r-gtitle"><small>稅金拿回比例</small></div><span class="r-col">信用卡</span><span class="r-col">現金</span></div>
+    <section class="r-group r-tint-${p.id}"><div class="r-ghead only"><div class="r-gsub"><span class="r-memo">稅金拿回比例</span>${COLS}</div></div>
       ${g.stores.map((s) => rowHtml(p, s, /^\d/.test(s.note || '') ? `手續費 ${s.note}` : s.note)).join('')}</section>
     <p class="r-note">${RATE_NOTE}</p>
     <p class="r-note">資料來源：${srcLinks([p.src, ...p.stores.map((s) => s.src), 'linshibi', 'jpntaxfree', 'beurlife', 'wells', 'couponjp', 'alina', 'gaj'].filter(Boolean))}</p>`;
