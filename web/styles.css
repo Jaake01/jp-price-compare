@@ -328,10 +328,9 @@ body { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
 
 .r-group { --tint: var(--text-2); --soft: var(--input-bg); overflow: hidden; background: var(--card); border: 1px solid var(--border); border-radius: 16px; }
 .r-tint-j { --tint: #0F5E7A; --soft: #E3F0F4; }
+/* 紅色：要先在平台註冊的公司；% 用深灰，避免和「不能退現金」的紅色叉叉混淆 */
+.r-tint-s, .r-tint-r, .r-tint-p, .r-tint-o { --tint: #A8201A; --soft: #FBDEDB; --num: var(--text); }
 .r-tint-g { --tint: #2A4B9B; --soft: #E6EAF6; }
-.r-tint-p { --tint: #7A2E63; --soft: #F4E8F0; }
-.r-tint-s { --tint: #2F6B45; --soft: #E6F1E9; }
-.r-tint-o { --tint: #8A4B14; --soft: #F7ECE0; }
 .r-ghead { padding: 4px 16px 10px; background: var(--soft); }
 .r-ghead.only { padding: 10px 16px; }
 .r-gtitle { width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--tint); text-align: left; display: flex; align-items: center; gap: 8px; }
@@ -349,7 +348,7 @@ button.r-gtitle { cursor: pointer; }
 .r-name { flex: 1; min-width: 0; padding: 6px 0 6px 2px; display: flex; flex-direction: column; line-height: 1.35; }
 .r-name b { font-size: 15px; word-break: keep-all; overflow-wrap: anywhere; }
 .r-name small { font-size: 12px; color: var(--muted); }
-.r-pct { font-size: 16px; font-weight: 700; color: var(--tint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.r-pct { font-size: 16px; font-weight: 700; color: var(--num, var(--tint)); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .r-pct.cash { font-size: 15px; font-weight: 500; color: var(--text-2); }
 .r-pct.none { font-size: 13px; font-weight: 500; color: var(--muted); }
 /* 不能退現金：紅色叉叉 */
