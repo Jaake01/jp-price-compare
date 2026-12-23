@@ -332,20 +332,29 @@ body { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
 .r-tint-p { --tint: #7A2E63; --soft: #F4E8F0; }
 .r-tint-s { --tint: #2F6B45; --soft: #E6F1E9; }
 .r-tint-o { --tint: #8A4B14; --soft: #F7ECE0; }
-.r-ghead { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 0 16px; background: var(--soft); }
-.r-gtitle { flex: 1; min-width: 0; min-height: 60px; padding: 0; border: 0; background: transparent; color: var(--tint); text-align: left; display: flex; flex-direction: column; justify-content: center; }
+.r-ghead { padding: 4px 16px 10px; background: var(--soft); }
+.r-ghead.only { padding: 10px 16px; }
+.r-gtitle { width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--tint); text-align: left; display: flex; align-items: center; gap: 8px; }
 button.r-gtitle { cursor: pointer; }
-.r-gname { font-size: 18px; line-height: 1.35; font-weight: 700; }
-.r-gtitle small, .r-col { font-size: 13px; line-height: 1.4; color: var(--text-2); }
+.r-gname { flex: 1; min-width: 0; font-size: 18px; line-height: 1.35; font-weight: 700; }
+.r-more { flex: none; display: inline-flex; align-items: center; gap: 2px; margin-right: -3px; font-size: 13px; font-weight: 500; }
+.r-gsub { display: flex; align-items: flex-end; gap: 8px; font-size: 13px; line-height: 1.5; color: var(--text-2); }
+.r-memo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .r-col, .r-pct { flex: none; width: 60px; text-align: right; }
-.r-row { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 16px; border-top: 1px solid var(--divider); background: var(--card); }
+.r-memo-edit { display: flex; align-items: center; gap: 10px; margin-top: 4px; font-size: 14px; color: var(--tint); font-weight: 500; }
+.r-memo-edit span { flex: none; }
+.r-memo-edit input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--input-border); border-radius: 10px; background: var(--card); color: var(--text); font-size: 16px; }
+.r-row { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 0 16px; border-top: 1px solid var(--divider); background: var(--card); }
 .r-row.dragging { background: var(--soft); }
 .r-name { flex: 1; min-width: 0; padding: 6px 0 6px 2px; display: flex; flex-direction: column; line-height: 1.35; }
-.r-name b { font-size: 16px; overflow-wrap: anywhere; }
-.r-name small { font-size: 13px; color: var(--muted); }
-.r-pct { font-size: 17px; font-weight: 700; color: var(--tint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.r-name b { font-size: 15px; word-break: keep-all; overflow-wrap: anywhere; }
+.r-name small { font-size: 12px; color: var(--muted); }
+.r-pct { font-size: 16px; font-weight: 700; color: var(--tint); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .r-pct.cash { font-size: 15px; font-weight: 500; color: var(--text-2); }
 .r-pct.none { font-size: 13px; font-weight: 500; color: var(--muted); }
+/* 不能退現金：紅色叉叉 */
+.r-no { display: inline-flex; vertical-align: middle; color: #C62828; }
+.r-no svg { stroke-width: 3; }
 .r-icon { position: relative; flex: none; width: 40px; height: 40px; overflow: hidden; border-radius: 10px; background: var(--accent-bg); color: var(--accent); font-size: 16px; font-weight: 700;
   display: flex; align-items: center; justify-content: center; }
 .r-icon.small { font-size: 12px; }
@@ -398,7 +407,9 @@ button.r-gtitle { cursor: pointer; }
 .r-faqs button[aria-expanded="true"] svg { transform: rotate(180deg); }
 .r-faqs p { padding-bottom: 14px; font-size: 15px; }
 @media (max-width: 350px) {
-  .r-row, .r-ghead { padding: 0 10px; gap: 6px; }
+  .r-row { padding: 0 10px; gap: 6px; }
+  .r-ghead, .r-ghead.only { padding-left: 10px; padding-right: 10px; }
+  .r-gsub { gap: 6px; }
   .r-col, .r-pct { width: 52px; }
   .r-name b, .r-pct { font-size: 14px; }
   .r-pct.cash { font-size: 13px; }
