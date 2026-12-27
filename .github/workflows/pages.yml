@@ -3,7 +3,7 @@ name: 發布網頁
 on:
   push:
     branches: [main]
-    paths: ["web/**", ".github/workflows/pages.yml"]
+    paths: ["web/**", "crawler/site.py", ".github/workflows/pages.yml"]
   workflow_run:
     workflows: ["每日資料更新"]
     types: [completed]
@@ -28,14 +28,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: 組合網頁與最新資料
         run: |
-          mkdir -p _site
-          cp -r web/. _site/
-          rm -rf _site/tests _site/data
-          mkdir -p _site/data
           git fetch --depth=1 origin data
+          mkdir -p "$RUNNER_TEMP/data"
           for f in uq gu muji nitori gw niko montbell uq_jp gu_jp nitori_jp fx; do
-            git show FETCH_HEAD:$f.json > _site/data/$f.json 2>/dev/null || { rm -f _site/data/$f.json; echo "尚無 $f.json"; }
+            git show FETCH_HEAD:$f.json > "$RUNNER_TEMP/data/$f.json" 2>/dev/null || { rm -f "$RUNNER_TEMP/data/$f.json"; echo "尚無 $f.json"; }
           done
+          python3 -m crawler.site --web web --data "$RUNNER_TEMP/data" --out _site
           ls -la _site _site/data
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

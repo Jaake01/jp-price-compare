@@ -3,11 +3,12 @@
 import { PLATFORMS, SOURCES, CHECKED_AT, UNSURE, PHASES, AIRPORTS, FAQS, rateText, refundCalc, arrange, moveTo, needsRecheck, noteFor, NOTE_MAX } from './refund-data.js';
 import { parseJpy, fmtTwd } from './calc.js';
 import { couponLogo, couponFavs } from './coupons-ui.js';
+import { esc } from './ui.js';
+import { go, back } from './router.js';
 
 const LS_ORDER = 'refund.order';  // { groups, stores }：只存在這支手機
 const LS_NOTES = 'refund.notes';  // 各退稅公司的備註
 const LS_STEPS = 'refund.steps';  // 打勾的步驟
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const yen = (n) => '¥' + n.toLocaleString('en-US');
 
 function lsGet(key, fallback) {
@@ -18,7 +19,7 @@ function lsSet(key, val) {
 }
 
 const st = {
-  view: 'home',      // home／steps／airports／calc／faq／平台 id（plat）
+  view: 'home',      // home／steps／airports／calc／faq／plat（跟著網址）
   plat: null,
   q: '',
   editing: false,
@@ -32,7 +33,6 @@ const st = {
 };
 let rerender = () => {};
 let getFx = () => null;
-let homeScroll = 0;
 
 export function initRefund({ onChange, fx }) { rerender = onChange; getFx = fx; }
 
@@ -105,12 +105,12 @@ function homeHtml() {
   const tools = [['steps', '步驟'], ['airports', '機場'], ['calc', '試算'], ['faq', '問題']];
   return `<header class="r-hero">
       <div class="r-hero-top"><h1>稅金能拿回多少？</h1><span>2026/11/1 起新制</span></div>
-      <div class="search-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F5E7A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <div class="search-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         <label for="rQ" class="sr-only">搜尋店家或退稅公司</label>
         <input id="rQ" type="search" placeholder="搜尋店家或退稅公司" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" value="${esc(st.q)}"></div>
       <nav class="r-tools" aria-label="退稅工具">${tools.map(([v, n]) => `<button type="button" data-r-view="${v}">${svg(v)}${n}</button>`).join('')}</nav>
     </header>
-    <div class="stack">
+    <div class="page">
       ${needsRecheck() ? '<div class="notice">退稅資料超過 90 天沒有重新確認，手續費可能已經變動。</div>' : ''}
       <p class="r-note strong">% 是稅金拿回的比例，以 10% 稅率商品計算。90% 就是稅金 ¥1,000 拿回 ¥900。紅色叉叉是不能退現金。</p>
       <div class="r-list" id="rList">${listHtml()}</div>
@@ -179,7 +179,7 @@ function calcOutHtml() {
 function calcHtml() {
   return `<div class="card">
       <h2><label for="rYen">同店同日合計（含稅日圓）</label></h2>
-      <div class="jpy-box"><span class="yen">¥</span><input id="rYen" type="text" inputmode="numeric" enterkeyhint="done" pattern="[0-9]*" autocomplete="off" placeholder="例如 22000" value="${esc(st.calc.yen)}"></div>
+      <label class="money-box" for="rYen"><span>¥</span><input id="rYen" type="text" inputmode="numeric" enterkeyhint="done" pattern="[0-9]*" autocomplete="off" placeholder="例如 22000" value="${esc(st.calc.yen)}"></label>
       ${optsHtml('稅率', 'tax', [['10% 一般', 10], ['8% 食品', 8]])}
       ${optsHtml('優惠券', 'coupon', [['無', 0], ['5%', 5], ['7%', 7]])}
       ${optsHtml('手續費', 'fee', [['不收', 0], ['1%', 1], ['1.55%', 1.55], ['2.3%', 2.3]])}
@@ -196,15 +196,20 @@ function faqHtml() {
 
 const SUB = { steps: ['退稅步驟', stepsHtml], airports: ['各機場位置', airportsHtml], calc: ['試算實拿金額', calcHtml], faq: ['常見問題', faqHtml], plat: [null, platHtml] };
 
-export function renderRefundTab(container) {
+export function renderRefundTab(container, { seg = [] } = {}) {
   if (drag) return; // 拖曳中不重畫，放開後才存
+  const isPlat = seg[0] === 'plat' && PLATFORMS.some((p) => p.id === seg[1] && p.facts);
+  const view = isPlat ? 'plat' : Object.hasOwn(SUB, seg[0] || '') && seg[0] !== 'plat' ? seg[0] : 'home';
+  if (view !== st.view) st.editing = false;
+  st.view = view;
+  st.plat = isPlat ? seg[1] : null;
   // 打字中被背景更新重畫時，把游標放回去
   const act = document.activeElement;
   const keep = act && (act.id === 'rQ' || act.id === 'rYen' || act.id.startsWith('rNote-')) ? { id: act.id, at: act.selectionStart } : null;
   if (st.view === 'home') container.innerHTML = homeHtml();
   else {
     const [title, body] = SUB[st.view];
-    container.innerHTML = `<header class="r-sub"><button type="button" class="icon-btn" data-r-back aria-label="返回">${svg('back')}</button><h1>${esc(title || PLATFORMS.find((p) => p.id === st.plat).name)}</h1></header><div class="stack">${body()}</div>`;
+    container.innerHTML = `<header class="r-sub"><button type="button" class="icon-btn" data-r-back aria-label="返回">${svg('back')}</button><h1>${esc(title || PLATFORMS.find((p) => p.id === st.plat).name)}</h1></header><div class="page">${body()}</div>`;
   }
   const el = keep && document.getElementById(keep.id);
   if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(keep.at, keep.at); } catch (e) { /* 有些欄位不支援 */ } }
@@ -215,25 +220,6 @@ function redraw(focusSel) {
   rerender();
   window.scrollTo(0, y);
   if (focusSel) document.querySelector(focusSel)?.focus({ preventScroll: true });
-}
-
-// 返回鍵：子頁 → 首頁。有處理就回傳 true
-export function refundBack() {
-  if (st.view === 'home') return false;
-  st.view = 'home';
-  rerender();
-  window.scrollTo(0, homeScroll);
-  return true;
-}
-
-function open(view, plat = null) {
-  homeScroll = window.scrollY;
-  st.view = view;
-  st.plat = plat;
-  st.editing = false;
-  history.pushState({ refundSub: true }, '');
-  rerender();
-  window.scrollTo(0, 0);
 }
 
 // ---------- 事件（app.js 轉交過來；有處理就回傳 true） ----------
@@ -247,9 +233,9 @@ function moveStore(id, to) {
 export function handleRefundClick(e) {
   const hit = (name) => e.target.closest(`[data-r-${name}]`);
   let b;
-  if ((b = hit('view'))) open(b.dataset.rView);
-  else if ((b = hit('plat'))) open('plat', b.dataset.rPlat);
-  else if (hit('back')) { if (history.state && history.state.refundSub) history.back(); else refundBack(); }
+  if ((b = hit('view'))) go('#/refund/' + b.dataset.rView);
+  else if ((b = hit('plat'))) go('#/refund/plat/' + b.dataset.rPlat);
+  else if (hit('back')) back('#/refund');
   else if (hit('edit')) { st.editing = !st.editing; redraw('[data-r-edit]'); }
   else if (hit('reset')) { st.order = null; try { localStorage.removeItem(LS_ORDER); } catch (err) { /* ignore */ } redraw('[data-r-edit]'); }
   else if ((b = hit('top'))) { moveStore(b.dataset.rTop, 0); redraw(`[data-r-top="${b.dataset.rTop}"]`); }

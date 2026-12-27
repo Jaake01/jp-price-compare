@@ -5,3 +5,4 @@ __pycache__/
 /report.json
 /web/data/
 /coupons*.json
+/_site/

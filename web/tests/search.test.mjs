@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildIndex, search, normalize, defaultVariant, hasPriceSpread } from '../search.js';
+import { buildIndex, search, normalize, defaultVariant, hasPriceSpread, tidyName } from '../search.js';
 
 const rec = (brand, id, name, extra = {}) => ({ brand, id, name, altIds: [], price: 590, salePrice: null,
   maxPrice: 590, category: 'T恤', variants: [{ color: 'A', price: 590, salePrice: null, ids: [id] }], ...extra });
@@ -166,7 +166,7 @@ test('關鍵字：空白分開的詞都要出現（不限順序），簡體也�
 
 import { categoryOf, categoryList, browse } from '../search.js';
 
-test('服飾分類：從品名判斷，宜得利不分類', () => {
+test('分類：從品名判斷；衣服以外再看官網分類，宜得利用官網分類', () => {
   const c = (name, brand = 'UQ', category = '') => categoryOf(brand, { name, category });
   assert.equal(c('AIRism棉質條紋圓領T恤(長袖)'), '長袖');
   assert.equal(c('Gordon Reid 圓領T恤(短袖)'), '短袖');
@@ -174,13 +174,13 @@ test('服飾分類：從品名判斷，宜得利不分類', () => {
   assert.equal(c('男寬版直筒牛仔褲'), '長褲');
   assert.equal(c('女燈芯絨短褲'), '短褲');
   assert.equal(c('羽絨背心'), '外套'); // 外套比背心（短袖）優先
-  assert.equal(c('PP衣裝盒/橫式/深型/2入', 'MUJI'), '其他');
+  assert.equal(c('PP衣裝盒/橫式/深型/2入', 'MUJI', '聚丙烯收納'), '收納・家具');
   // 逐類檢查時找到的錯誤
   assert.equal(c('男天竺圓領長袖T恤', 'MUJI'), '長袖'); // 「長袖」寫在「T恤」前面
   assert.equal(c('WIC.T BACK LOGO短袖排T', 'MB'), '短袖');
   assert.equal(c('COOL LIGHT T K\'S兒童短抽排T', 'MB'), '短袖');
-  assert.equal(c('STAINLESS STEEL SIERRA CUP 400杯', 'MB'), '其他'); // steel 裡的 tee
-  assert.equal(c('可替換刷頭的牙刷/白.柔軟刷毛', 'MUJI'), '其他');
+  assert.equal(c('STAINLESS STEEL SIERRA CUP 400杯', 'MB'), '登山・露營'); // steel 裡的 tee
+  assert.equal(c('可替換刷頭的牙刷/白.柔軟刷毛', 'MUJI', '口腔護理'), '美妝・保養');
   assert.equal(c('刷毛帽'), '包・帽・配件');
   assert.equal(c('兒童針織內褲', 'MUJI'), '內衣・內搭');
   assert.equal(c('男丹寧襯衫', 'MUJI'), '長袖'); // 襯衫、毛衣依袖長，沒寫算長袖
@@ -190,18 +190,73 @@ test('服飾分類：從品名判斷，宜得利不分類', () => {
   assert.equal(c('棉質多色家居服組(短袖)', 'GU'), '短袖');
   assert.equal(c('男二重紗織家居長褲', 'MUJI'), '長褲');
   assert.equal(c('運動腳踝襪'), '包・帽・配件');
-  assert.equal(c('百褶裙'), '其他');
+  assert.equal(c('百褶裙'), '裙裝');
+  assert.equal(c('AIRism柔滑連身裙'), '洋裝');
+  assert.equal(c('冰淇淋店主題別針徽章-四款', 'NIKO'), '其他'); // 不是食品
   assert.equal(c('男起毛針織舒適打褶褲', 'MUJI'), '長褲');
-  assert.equal(c('坪林包種茶糖/120g', 'MUJI'), '其他');
-  assert.equal(c('相思木衣帽架', 'MUJI'), '其他');
+  assert.equal(c('坪林包種茶糖/120g', 'MUJI', '乾貨'), '食品・飲料');
+  assert.equal(c('相思木衣帽架', 'MUJI'), '收納・家具');
   assert.equal(c('品牌OLD SMITH純棉2WAY前後兩穿圍裙', 'NIKO'), '包・帽・配件');
-  assert.deepEqual(categoryList(buildIndex({ NITORI: { items: [{ brand: 'NITORI', id: '1', altIds: [], name: '枕頭', price: 1, salePrice: null, maxPrice: 1, url: 'u', category: '臥室寢具', variants: [] }] } }), 'NITORI'), []);
+  assert.deepEqual(categoryList(buildIndex({ NITORI: { items: [{ brand: 'NITORI', id: '1', altIds: [], name: '枕頭', price: 1, salePrice: null, maxPrice: 1, url: 'u', category: '臥室寢具', variants: [] }] } }), 'NITORI'), [{ name: '臥室寢具', count: 1 }]);
   assert.equal(c('AIRism棉質細肩帶背心'), '背心・無袖');
   assert.equal(c('PUFFTECH 輕暖科技可機洗背心'), '外套');
   assert.equal(c('女輕量羽絨可攜式附帽外套', 'MUJI'), '外套');
   assert.equal(c('棉質無鋼圈美型胸罩(三角杯)'), '內衣・內搭');
   const mk = (id, name) => ({ brand: 'UQ', id, altIds: [], name, price: 590, salePrice: null, maxPrice: 590, url: 'u', category: '', variants: [] });
   const idx5 = buildIndex({ UQ: { items: [mk('1', '連帽外套'), mk('2', '圓領T恤(短袖)'), mk('3', '防風外套'), mk('4', '收納盒')] } });
-  assert.deepEqual(categoryList(idx5, 'UQ'), [{ name: '外套', count: 2 }, { name: '短袖', count: 1 }, { name: '其他', count: 1 }]);
+  assert.deepEqual(categoryList(idx5, 'UQ'), [{ name: '外套', count: 2 }, { name: '短袖', count: 1 }, { name: '收納・家具', count: 1 }]);
   assert.deepEqual(browse(idx5, 'UQ', '外套').items.map((i) => i.entry.rec.id), ['1', '3']);
+});
+
+import { jpCompare, variantLabel } from '../search.js';
+
+const tray = () => ({ brand: 'NITORI', id: '2111100008013', altIds: ['2111100008020', '2111100008037'], name: '可機洗防滑托盤', price: 399, salePrice: null, maxPrice: 399, url: 'u', category: '餐廚用品',
+  variants: [{ color: '淺褐色', price: 199, salePrice: null, ids: ['2111100008013'] }, { color: '淺褐色', price: 299, salePrice: null, ids: ['2111100008020'] }, { color: '淺褐色', price: 399, salePrice: null, ids: ['2111100008037'] }] });
+
+test('宜得利：日本價格只和同一個編號（尺寸）比', () => {
+  const jp = { items: { '2111100008020': { name: 'すべりにくい 木製トレー', url: 'u', variants: [{ color: '', price: 1290, sale: false }], min: 899, max: 1290 } } };
+  const rec = tray();
+  buildIndex({ NITORI: { items: [rec] } }, { NITORI: jp });
+  assert.equal(typicalVariant(rec).price, 299); // 日本有價格的那個編號
+  assert.equal(priceSummary(rec).now, 299);
+  assert.equal(jpCompare(jp, rec, rec.variants[1]).ok, true);
+  assert.deepEqual([jpCompare(jp, rec, rec.variants[2]).ok, jpCompare(jp, rec, rec.variants[2]).why], [false, 'sku']);
+  assert.equal(variantLabel(rec, rec.variants[2]), '淺褐色・2111100008037');
+  assert.equal(typicalVariant(tray()).price, 199); // 沒有日本價格時用官網主編號
+});
+
+test('日本價格差太多（整箱價）就不拿來比', () => {
+  const rec = tray();
+  const at = (price) => jpCompare({ items: { [rec.id]: { name: '', url: 'u', variants: [{ color: '', price, sale: false }] } } }, rec, rec.variants[0]);
+  assert.deepEqual([at(23220).ok, at(23220).why], [false, 'odd']);
+  assert.equal(at(899).ok, true);
+  assert.equal(jpCompare({ items: {} }, rec, rec.variants[0]), null);
+});
+
+test('日文品名、品牌名稱也能搜', () => {
+  const rec = (brand, id, name) => ({ brand, id, altIds: [], name, price: 990, salePrice: null, maxPrice: 990, url: 'u', category: '', variants: [] });
+  const ix = buildIndex({ UQ: { items: [rec('UQ', '1', '羽絨外套')] }, GU: { items: [rec('GU', '2', '羽絨背心')] } },
+    { UQ: { items: { 1: { name: 'ウルトラライトダウンジャケット', url: 'u', variants: [] } } } });
+  const ids = (q, b) => search(ix, q, b).items.map((i) => i.entry.rec.id);
+  assert.deepEqual(ids('ダウン'), ['1']);
+  assert.deepEqual(ids('羽絨'), ['1', '2']);
+  assert.deepEqual(ids('GU 羽絨'), ['2']);
+  assert.deepEqual(ids('羽絨 uniqlo'), ['1']);
+});
+
+test('篩選：日本較便宜、日本省最多', () => {
+  const mk = (id) => ({ entry: { rec: { id, price: 100, salePrice: null } } });
+  const pct = { a: 0.1, b: -0.2, c: null, d: 0.4 };
+  const saving = (e) => pct[e.rec.id];
+  const list = ['a', 'b', 'c', 'd'].map(mk);
+  const ids = (o) => applyFilters(list, { ...DEFAULT_FILTERS, ...o }, saving).map((x) => x.entry.rec.id);
+  assert.deepEqual(ids({ jpOnly: true }), ['a', 'd']);
+  assert.deepEqual(ids({ sort: 'save' }), ['d', 'a', 'b', 'c']);
+});
+
+test('品名開頭的內部記號拿掉', () => {
+  assert.equal(tidyName('◎開放式收納衣櫥 ALNUS2 80'), '開放式收納衣櫥 ALNUS2 80');
+  assert.equal(tidyName('◆(網購限定)床架'), '(網購限定)床架');
+  assert.equal(tidyName('羽絨外套'), '羽絨外套');
+  assert.equal(tidyName('●'), '●');
 });

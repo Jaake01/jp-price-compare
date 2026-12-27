@@ -119,6 +119,14 @@ export function backPct(store, cash = false) {
   return Math.round((100 - store.fee * 10) * (cash ? 1 - CASH_RATE : 1));
 }
 
+// 店名 → 店家手續費（給比價頁與購物清單用）；查不到或未確認回傳 null
+export function feeOf(shop) {
+  const s = PLATFORMS.flatMap((p) => p.stores).find((x) => x.name === shop);
+  if (!s || (typeof s.fee !== 'number' && !s.fixed)) return null;
+  return { pct: s.fee || 0, fixed: s.fixed || 0, approx: !!s.approx, note: s.note || '' };
+}
+export const STORE_NAMES = PLATFORMS.flatMap((p) => p.stores.map((s) => s.name));
+
 // 列表上兩欄的文字
 export function rateText(platform, store) {
   const pct = (cash) => (store.approx ? '約 ' : '') + backPct(store, cash) + '%';

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calc, fmtTwd, parseJpy } from '../calc.js';
+import { calc, breakEven, fmtTwd, parseJpy } from '../calc.js';
 
 test('SPEC 驗收：¥5,990、匯率 0.205 → 刷卡 NT$1,228、退稅後 NT$1,116', () => {
   const c = calc(5990, 10, 0.205, 1490);
@@ -31,4 +31,21 @@ test('日幣輸入：全形與逗號', () => {
   assert.equal(parseJpy('３，９９０'), 3990);
   assert.equal(parseJpy('¥5,990'), 5990);
   assert.equal(parseJpy(''), 0);
+});
+
+test('店家手續費與海外刷卡手續費', () => {
+  const c = calc(5990, 10, 0.205, 1490, { feePct: 1, cardPct: 1.5 });
+  assert.equal(c.pay, 1246);   // 1227.95 × 1.015
+  assert.equal(c.card, 18);
+  assert.equal(c.back, 101);   // 稅 545 − 手續費 54.45，再換成台幣
+  assert.equal(c.refund, 1146);
+  assert.equal(calc(5990, 10, 0.205, 1490, { feeFixed: 9999 }).back, 0); // 手續費不會倒扣
+});
+
+test('多少日圓以下才比台灣便宜', () => {
+  const y = breakEven(1490, 10, 0.205);
+  assert.ok(calc(y, 10, 0.205, 1490).cheaper);
+  assert.ok(!calc(y + 20, 10, 0.205, 1490).cheaper);
+  assert.equal(breakEven(1490, 10, 0.205, {}, false), 7260);
+  assert.equal(breakEven(0, 10, 0.205), 0);
 });
